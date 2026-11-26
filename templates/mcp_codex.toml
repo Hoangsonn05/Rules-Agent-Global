@@ -1,0 +1,4 @@
+[mcp_servers.graphify]
+command = "D:\\AI-Global\\bin\\graphify-mcp.exe"
+args = []
+

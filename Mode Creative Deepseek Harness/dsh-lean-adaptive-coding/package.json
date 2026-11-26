@@ -1,0 +1,49 @@
+{
+  "name": "dsh-lean-adaptive-coding",
+  "version": "3.1.0",
+  "description": "Evidence-driven coding agent preset with adaptive project context, prompt-cache coherency, and four Vietnamese engineering workflows for DeepSeek Harness.",
+  "private": true,
+  "type": "module",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "dist",
+    "cordis.patch.yml",
+    "skills",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "STAGE1_HANDOFF.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "listedByDefault": true
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "build:test": "tsc -p tsconfig.json",
+    "test": "npm run build && npm run build:test && node --test build-test/tests"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.17.0",
+    "js-yaml": "^4.1.0",
+    "typescript": "^5.7.2"
+  }
+}

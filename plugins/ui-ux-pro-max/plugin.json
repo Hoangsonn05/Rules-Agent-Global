@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ui-ux-pro-max",
+  "version": "2.15.0",
+  "description": "AI-powered UI/UX design intelligence: 80 styles, 192 color palettes, 74 font pairings, 120 UX guidelines, 25 chart types across 22 tech stacks. Searchable local database for pages, components, layouts, typography, styling and accessibility.",
+  "author": {
+    "name": "nextlevelbuilder",
+    "url": "https://github.com/nextlevelbuilder"
+  },
+  "homepage": "https://uupm.cc",
+  "repository": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+  "license": "MIT",
+  "keywords": ["ui", "ux", "design", "design-system", "color-palette", "typography", "accessibility", "frontend"]
+}

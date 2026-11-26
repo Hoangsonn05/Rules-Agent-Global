@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "graphify": {
+      "command": "D:\\AI-Global\\bin\\graphify-mcp.exe",
+      "args": []
+    }
+  }
+}
