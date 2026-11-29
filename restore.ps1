@@ -136,20 +136,50 @@ function Ensure-Junction([string]$linkPath, [string]$targetPath) {
     if (Test-Path -LiteralPath $linkPath) {
         $item = Get-Item -LiteralPath $linkPath -Force
         if ($item.LinkType -eq "Junction") {
-            $target = $item.Target
-            if ($target -like "*$targetPath*") {
+            $normalizedTarget = $targetPath.TrimEnd('\', '/')
+            $currentTargets = @($item.Target)
+            $isSameTarget = $false
+            foreach ($t in $currentTargets) {
+                if ($null -ne $t -and ([string]$t).TrimEnd('\', '/') -eq $normalizedTarget) {
+                    $isSameTarget = $true
+                    break
+                }
+            }
+            if ($isSameTarget) {
                 Write-Host "  -> Junction đã trỏ chính xác: $linkPath -> $targetPath" -ForegroundColor Gray
                 return
             }
         }
-        # Nếu là thư mục thường hoặc target sai, sao lưu nếu có dữ liệu rồi xóa bỏ để tạo lại
-        if ($linkPath -like "*\.codex\skills" -and -not (Test-Path -LiteralPath "$CodexDir\skills_backup")) {
-            Copy-Item -Path $linkPath -Destination "$CodexDir\skills_backup" -Recurse -Force -ErrorAction SilentlyContinue
-        }
-        if ($linkPath -like "*\.cursor\skills" -and -not (Test-Path -LiteralPath "$GlobalRoot\backup\cursor_skills")) {
-            $backupDir = "$GlobalRoot\backup\cursor_skills"
-            if (-not (Test-Path -LiteralPath $backupDir)) { $null = New-Item -ItemType Directory -Path $backupDir -Force }
-            Copy-Item -Path "$linkPath\*" -Destination $backupDir -Recurse -Force -ErrorAction SilentlyContinue
+        # Nếu là thư mục thường (chưa phải Junction), sao lưu sang $GlobalRoot\backup\<tên_an_toàn>_<timestamp> trước khi xóa
+        if ($item.LinkType -ne "Junction") {
+            $trimmedLink = $linkPath.TrimEnd('\', '/')
+            $leafName = Split-Path -Leaf $trimmedLink
+            $parentPath = Split-Path -Parent $trimmedLink
+            $parentName = if ($parentPath) { Split-Path -Leaf $parentPath } else { "" }
+            $rawName = if ($parentName) { "${parentName}_${leafName}" } else { $leafName }
+            $safeName = ([regex]::Replace($rawName, '[^a-zA-Z0-9._-]', '_')).Trim('.', '_')
+            if ([string]::IsNullOrWhiteSpace($safeName)) { $safeName = "junction_backup" }
+            $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+            $backupRoot = Join-Path $GlobalRoot "backup"
+            $backupDir = Join-Path $backupRoot "${safeName}_${timestamp}"
+
+            try {
+                $null = New-Item -ItemType Directory -Path $backupDir -Force -ErrorAction Stop
+                $children = @(Get-ChildItem -LiteralPath $linkPath -Force -ErrorAction Stop)
+                foreach ($child in $children) {
+                    Copy-Item -LiteralPath $child.FullName -Destination $backupDir -Recurse -Force -ErrorAction Stop
+                }
+            } catch {
+                throw "Sao lưu thư mục '$linkPath' sang '$backupDir' thất bại: $($_.Exception.Message)"
+            }
+
+            if (-not (Test-Path -LiteralPath $backupDir)) {
+                throw "Sao lưu thất bại: Không tìm thấy thư mục backup '$backupDir' cho '$linkPath'."
+            }
+            if ($children.Count -gt 0 -and @(Get-ChildItem -LiteralPath $backupDir -Force).Count -eq 0) {
+                throw "Sao lưu thất bại: Thư mục backup '$backupDir' rỗng sau khi sao lưu từ '$linkPath'."
+            }
+            Write-Host "  -> Đã sao lưu thư mục cũ: $linkPath -> $backupDir" -ForegroundColor Yellow
         }
         Remove-Item -LiteralPath $linkPath -Recurse -Force
     }
@@ -360,13 +390,13 @@ function Update-JsonMcpConfig([string]$filePath) {
 
     $mcpObj = $null
     if (Test-Path -LiteralPath $filePath) {
-        try {
-            $content = [System.IO.File]::ReadAllText($filePath, [System.Text.Encoding]::UTF8)
-            if (-not [string]::IsNullOrWhiteSpace($content)) {
-                $mcpObj = $content | ConvertFrom-Json
+        $content = [System.IO.File]::ReadAllText($filePath, [System.Text.Encoding]::UTF8)
+        if (-not [string]::IsNullOrWhiteSpace($content)) {
+            try {
+                $mcpObj = $content | ConvertFrom-Json -ErrorAction Stop
+            } catch {
+                throw "Lỗi cú pháp JSON trong file cấu hình MCP '$filePath': $($_.Exception.Message)"
             }
-        } catch {
-            Write-Warning "Lỗi đọc JSON từ $filePath, tạo mới cấu trúc."
         }
     }
     
@@ -375,8 +405,8 @@ function Update-JsonMcpConfig([string]$filePath) {
             mcpServers = [PSCustomObject]@{}
         }
     }
-    if (-not $mcpObj.PSObject.Properties['mcpServers']) {
-        $mcpObj | Add-Member -MemberType NoteProperty -Name 'mcpServers' -Value ([PSCustomObject]@{})
+    if (-not $mcpObj.PSObject.Properties['mcpServers'] -or $null -eq $mcpObj.mcpServers) {
+        $mcpObj | Add-Member -MemberType NoteProperty -Name 'mcpServers' -Value ([PSCustomObject]@{}) -Force
     }
     
     $serverObj = [PSCustomObject]@{
