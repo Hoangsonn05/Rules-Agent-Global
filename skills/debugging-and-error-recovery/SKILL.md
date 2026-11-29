@@ -33,6 +33,17 @@ When anything unexpected happens:
 
 **Don't push past a failing test or broken build to work on the next feature.** Errors compound. A bug in Step 3 that goes unfixed makes Steps 4-6 wrong.
 
+## Repair Loop Ceiling
+
+Follow a strict discipline for every repair attempt:
+
+```
+1 Hypothesis → 1 Cohesive Change Set → 1 Verification Run
+```
+
+- **After Attempt 1 fails:** Preserve all failure evidence (diffs, logs, test outputs), explicitly state which part of the hypothesis was falsified, gather new evidence, and only proceed to Attempt 2 if the root-cause hypothesis or repair direction meaningfully changes.
+- **After 2 failed attempts (2-attempt ceiling):** Stop stacking patches. Re-evaluate missing context, permissions, tooling, environment assumptions, or scope boundaries, and escalate or ask the user before making further changes.
+
 ## The Triage Checklist
 
 Work through these steps in order. Do not skip steps.
@@ -151,23 +162,30 @@ it('finds tasks with special characters in title', async () => {
 
 This test will prevent the same bug from recurring. It should fail without the fix and pass with it.
 
-### Step 6: Verify End-to-End
+### Step 6: Verify by Risk (Risk-based Verification Order)
 
-After fixing, verify the complete scenario with the repository's own commands (npm shown):
+After fixing, verify in order of increasing cost using the repository's own commands (npm shown):
+
+```
+reproduce test → targeted module/class test → affected build/typecheck → risk-based regression
+```
 
 ```bash
-# Run the specific test
+# 1. Run the specific reproduction test
 npm test -- --grep "specific test"
 
-# Run the full test suite (check for regressions)
-npm test
+# 2. Run the targeted module or class test suite
+npm test -- path/to/affected-module.test.ts
 
-# Build the project (check for type/compilation errors)
+# 3. Run affected build or typecheck
 npm run build
 
-# Manual spot check if applicable
-npm run dev  # Verify in browser
+# 4. Run broader regression or full suite ONLY when warranted by risk
+npm test
 ```
+
+- **Full test suite policy:** Run the full test suite only when the blast radius is wide, a shared contract/interface is touched, a release gate is hit, or the user/task explicitly requires it.
+- **No redundant runs:** Do not re-run the exact same verification command if source code, configuration, and environment have not changed.
 
 ## Error-Specific Patterns
 
@@ -295,6 +313,6 @@ After fixing a bug:
 - [ ] Root cause is identified and documented
 - [ ] Fix addresses the root cause, not just symptoms
 - [ ] A regression test exists that fails without the fix
-- [ ] All existing tests pass
-- [ ] Build succeeds
+- [ ] Targeted and risk-based regression tests pass (full suite when blast radius is wide, shared contracts change, or at a release gate)
+- [ ] Affected build/typecheck succeeds
 - [ ] The original bug scenario is verified end-to-end

@@ -14,15 +14,30 @@ A standing, project-wide bar that every change must clear before it counts as do
 
 The two are complementary. A task is done only when **its** acceptance criteria are met **and** the standing Definition of Done is satisfied. Skipping either leaves work that looks finished but is not.
 
+## Completion States
+
+Distinguish completion stages explicitly so implementation checkpoints are never confused with verified QA or production readiness:
+
+| # | State | Status Marker | Meaning |
+|---|---|---|---|
+| 1 | `Implementation Checkpoint` | Code & tests written | Branch A (`Nhánh A`) finished implementation and authored unit tests without executing runtime tests. |
+| 2 | `Static Verification` | `CODE IMPLEMENTED — STATIC CHECKS ONLY` | Static checks pass; eligible for handoff from Branch A (`Nhánh A`) to Branch B (`Nhánh B`). |
+| 3 | `Independent QA` | `QA PASS` | Branch B (`Nhánh B`) or verification step executed required tests and builds (per Section 14). |
+| 4 | `Task Completion` | `TASK PASS` | All task Acceptance Criteria and the standing Definition of Done are satisfied. |
+| 5 | `Production Readiness` | `PRODUCTION READY` | Release gates, rollback plan, security review, and observability checks have passed. |
+| 6 | `Pending User Verification` | `PENDING USER VERIFICATION` | Source and automated checks pass (`TASK PASS`), awaiting real-world verification by the user. |
+
+Under the Two-Branch Standard (`GLOBAL_RULES.md` Section 7), Branch A (`Nhánh A`) stopping at `Static Verification` (`CODE IMPLEMENTED — STATIC CHECKS ONLY`) is required compliance with the workflow — not a Definition of Done violation — provided it is handed off honestly and **never** reported as having passed QA (`QA PASS` or `TASK PASS`).
+
 ## The Standing Checklist
 
 Apply this to every change before declaring it done.
 
 ### Correctness
 - [ ] All acceptance criteria for the task are met
-- [ ] Code runs and behaves as intended, verified at runtime, not just compiled or typechecked
-- [ ] New behavior is covered by tests that fail without the change and pass with it
-- [ ] Existing tests still pass; no regressions introduced
+- [ ] At the verification/QA stage (or Branch B / `Nhánh B` under the Two-Branch Standard), code runs and behaves as intended, verified at runtime, not just compiled or typechecked
+- [ ] At the verification/QA stage (or Branch B / `Nhánh B`), new behavior is covered by tests that fail without the change and pass with it
+- [ ] At the verification/QA stage (or Branch B / `Nhánh B`), existing tests still pass; no regressions introduced
 - [ ] Edge cases and error paths are handled, not just the happy path
 
 ### Quality
@@ -60,7 +75,7 @@ Tailor the list to the project once, then reuse it unchanged. A Definition of Do
 
 ## Red Flags
 
-- "It's done, I just haven't run it yet": unverified work is not done.
+- "It's done, I just haven't run it yet": unverified work is not `QA PASS` or `TASK PASS` (an implementation-only handoff in `Nhánh A` must report `Static Verification` / `CODE IMPLEMENTED — STATIC CHECKS ONLY`, never "done").
 - "Tests pass" used as a synonym for done while docs, regressions, or runtime verification are skipped.
 - A different bar applied depending on deadline pressure.
 - Acceptance criteria treated as the whole bar, with no standing quality floor.
