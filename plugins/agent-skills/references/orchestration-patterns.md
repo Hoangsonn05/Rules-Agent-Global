@@ -6,6 +6,25 @@ The governing rule: **the user (or a slash command) is the orchestrator. Persona
 
 ---
 
+## Delegation Gate
+
+Before spawning any sub-agent or multi-persona workflow, verify every gate condition below:
+
+1. **When to Delegate (Preconditions):**
+   - Sub-tasks are genuinely independent (no shared mutable state or overlapping write targets).
+   - The returned digest/report is significantly smaller than the raw context the sub-agent must read.
+   - The quality or wall-clock benefit clearly outweighs the token and latency cost of spawning a new context (`GLOBAL_RULES.md` `0.2`, `6`). Do not spawn sub-agents for `T0–T1` or routine single-perspective tasks.
+2. **Depth & Concurrency Limits:**
+   - **Max orchestration depth = `1`** (main agent/user → sub-agent; personas never invoke other personas).
+   - **Single-writer rule:** At most **`1 writer` per resource/file** at any time. Parallel fan-out is restricted to read-only analysis or strictly disjoint file sets.
+3. **Dispatch Contract (Handoff to Sub-agent):**
+   - Every delegation brief must specify: (a) concrete goal, (b) explicit `READ` / `WRITE` / `LOCKED` scope, (c) required output format, and (d) mandatory evidence (`file:line` citations and verification command outputs).
+4. **Merge Contract (Synthesizing Results):**
+   - Merge findings and `file:line` evidence directly into the main decision or action.
+   - Do **not** paraphrase or re-summarize full sub-agent reports back to the user (avoid redundant paraphrasing turns).
+
+---
+
 ## Endorsed patterns
 
 ### 1. Direct invocation (no orchestration)
@@ -37,7 +56,7 @@ A slash command that wraps one persona with the project's skills. Saves the user
 
 **Use when:** the same single-persona invocation happens repeatedly with the same setup.
 
-**Examples in this repo:** `/review`, `/test`, `/code-simplify`.
+**Examples in this repo:** `/review`, `/test`, `/code-simplify` (chỉ áp dụng nếu runtime hỗ trợ slash commands; nếu không, kích hoạt trực tiếp persona hoặc skill tương ứng).
 
 **Cost:** same as direct invocation. The slash command is just a saved prompt.
 
@@ -61,7 +80,7 @@ Multiple personas operate on the same input concurrently, each producing an inde
 - The merge step is small enough to stay in the main context
 - Wall-clock latency matters
 
-**Examples in this repo:** `/ship`.
+**Examples in this repo:** `/ship` (chỉ áp dụng nếu runtime hỗ trợ slash commands và parallel sub-agents).
 
 **Cost:** N parallel sub-agent contexts + one merge turn. Higher than direct invocation, but faster wall-clock and produces better reports because each sub-agent stays focused on its single perspective.
 
@@ -85,7 +104,7 @@ user runs:  /spec  →  /plan  →  /build  →  /test  →  /review  →  /ship
 
 **Use when:** the workflow has dependencies (each step needs the previous step's output) and human judgment between steps adds value.
 
-**Examples in this repo:** the entire DEFINE → PLAN → BUILD → VERIFY → REVIEW → SHIP lifecycle.
+**Examples in this repo:** the entire DEFINE → PLAN → BUILD → VERIFY → REVIEW → SHIP lifecycle (các slash commands `/spec` → `/ship` ở trên chỉ áp dụng nếu runtime hỗ trợ; nếu không, người dùng điều phối tuần tự qua các skill tương ứng).
 
 **Cost:** one sub-agent context per step. Free for the orchestration layer because there is no orchestrator agent.
 
@@ -115,6 +134,8 @@ main agent → research sub-agent (reads 50 files) → digest → main agent con
 ---
 
 ## Claude Code compatibility
+
+> **Lưu ý khả chuyển (Runtime Compatibility):** Các cơ chế đặc thù dưới đây (`.claude-plugin/plugin.json`, slash commands, built-in subagents và `Agent Teams` / `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`) chỉ áp dụng **nếu runtime hỗ trợ**. Trên các runtime khác (Antigravity, OpenAI Codex, DeepSeek Harness, Cursor), áp dụng `Delegation Gate`, 5 Endorsed patterns và 4 Anti-patterns bằng cơ chế sub-agent hoặc điều phối tuần tự sẵn có của runtime đó.
 
 This catalog is harness-agnostic, but most readers will run it on Claude Code. Here's how each pattern maps onto Claude Code's primitives — and where the platform enforces our rules for us.
 

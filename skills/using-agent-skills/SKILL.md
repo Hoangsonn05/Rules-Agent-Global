@@ -9,9 +9,24 @@ description: Discovers and invokes agent skills. Use when starting a session, or
 
 Agent Skills is a collection of engineering workflow skills organized by development phase. Each skill encodes a specific process that senior engineers follow. This meta-skill helps you discover and apply the right skill for your current task.
 
+## Gate & Selection
+
+1. **Pre-Gate (`GLOBAL_RULES.md` `0.2` / `0.3`):** `T0–T1` tasks (quick questions, single-line/typo/style fixes, read-only checks) bypass skill loading entirely (apply `ponytail` + safety `0.5`/`0.6` implicitly). Load `using-agent-skills` and downstream skills **only for `T2+` tasks**.
+2. **Primary Workflow + Supporting Skills:** For each `T2+` task, select **1 Primary Workflow** matching the current phase, plus at most **1–2 Supporting Skills** only when specialized domain needs arise.
+3. **Stage-aware Loading:** Load a skill's `SKILL.md` only when that exact stage begins (at most once per session per skill). Do not pre-load later lifecycle phases.
+4. **Overlap Resolution:** Resolve overlapping skills by process and expected output:
+   - `ponytail` applies implicitly for minimal diff/YAGNI; load `code-simplification` only when explicitly refactoring complex working code for clarity.
+   - Use `debugging-and-error-recovery` to isolate root causes first, then `test-driven-development` to lock in the fix.
+   - Use `code-review-and-quality` for general review; add `security-and-hardening` or `performance-optimization` only when those axes are specifically in scope.
+5. **Negative Triggers:**
+   - `spec-driven-development` / `planning-and-task-breakdown` / `interview-me`: **KHÔNG dùng khi** sửa lỗi cục bộ, tác vụ nhỏ `T0–T1`, hoặc yêu cầu đã rõ ràng.
+   - `frontend-ui-engineering`: **KHÔNG dùng khi** chỉ chỉnh CSS, padding, màu sắc hoặc text của 1 phần tử có sẵn.
+   - `doubt-driven-development`: **KHÔNG dùng khi** thay đổi thông thường, rủi ro thấp (chỉ dùng cho `T3–T4` hoặc quyết định kiến trúc/bảo mật rủi ro cao).
+   - `documentation-and-adrs`: **KHÔNG dùng khi** sửa code nội bộ không làm thay đổi kiến trúc hoặc public contract.
+
 ## Skill Discovery
 
-When a task arrives, identify the development phase and apply the corresponding skill:
+Once a task passes the `T2+` gate above, identify the development phase and apply the corresponding Primary Workflow (plus 1–2 Supporting Skills only when needed):
 
 ```
 Task arrives
@@ -44,7 +59,7 @@ Task arrives
 
 ## Core Operating Behaviors
 
-These behaviors apply at all times, across all skills. They are non-negotiable.
+These behaviors apply across all skills once a task passes the `GLOBAL_RULES.md` `0.2`/`0.3` gate (`T2+`). Within active skills, they are non-negotiable.
 
 ### 1. Surface Assumptions
 
@@ -64,10 +79,10 @@ Don't silently fill in ambiguous requirements. The most common failure mode is m
 
 When you encounter inconsistencies, conflicting requirements, or unclear specifications:
 
-1. **STOP.** Do not proceed with a guess.
+1. **STOP.** Do not proceed with a silent guess.
 2. Name the specific confusion.
-3. Present the tradeoff or ask the clarifying question.
-4. Wait for resolution before continuing.
+3. Present the tradeoff or ask the clarifying question (batched per `GLOBAL_RULES.md` `0.4`).
+4. Wait for resolution before continuing — or, in autonomous/non-interactive mode (`GLOBAL_RULES.md` `3.2`), pick the most reasonable interpretation, state the assumption explicitly, and proceed (unless it involves an irreversible action under `GLOBAL_RULES.md` `0.5`, which must still stop).
 
 **Bad:** Silently picking one interpretation and hoping it's right.
 **Good:** "I see X in the spec but Y in the existing code. Which takes precedence?"
@@ -130,13 +145,13 @@ These are the subtle errors that look like productivity but create problems:
 
 ## Skill Rules
 
-1. **Check for an applicable skill before starting work.** Skills encode processes that prevent common mistakes.
+1. **Pass the `GLOBAL_RULES.md` `0.2`/`0.3` gate first, then select an applicable skill for `T2+` work.** `T0–T1` tasks bypass skill loading; for `T2+` tasks, skills encode processes that prevent common mistakes.
 
 2. **Skills are workflows, not suggestions.** Follow the steps in order. Don't skip verification steps.
 
-3. **Multiple skills can apply.** A feature implementation might involve `idea-refine` → `spec-driven-development` → `planning-and-task-breakdown` → `incremental-implementation` → `test-driven-development` → `code-review-and-quality` → `code-simplification` → `shipping-and-launch` in sequence.
+3. **Select 1 Primary Workflow plus at most 1–2 Supporting Skills via stage-aware loading.** A complete feature lifecycle might touch `idea-refine` → `spec-driven-development` → `planning-and-task-breakdown` → `incremental-implementation` → `test-driven-development` → `code-review-and-quality` → `code-simplification` → `shipping-and-launch` across stages, loaded one stage at a time as needed.
 
-4. **When in doubt, start with a spec.** If the task is non-trivial and there's no spec, begin with `spec-driven-development`.
+4. **When a `T2+` feature/change lacks clear requirements, start with a spec.** If a `T2+` task introduces a new feature or significant change without a spec, begin with `spec-driven-development` as the Primary Workflow (skip for `T0–T1` tasks and localized bug fixes).
 
 ## Lifecycle Sequence
 
