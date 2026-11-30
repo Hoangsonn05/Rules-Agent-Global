@@ -65,15 +65,42 @@ export class LeanAdaptiveCommandController {
             await Promise.allSettled([...this.pendingTasks]);
         }
     }
+    /**
+     * Resolve an optional Cordis service without declaring it in `inject`.
+     *
+     * `ctx.<service>` is a proxy read that THROWS
+     * (`cannot get property "<name>" without inject`) whenever the name is not in
+     * this plugin's `inject` list — even when the service is provided and active.
+     * `ctx.get(name)` is the reflection-layer accessor intended for exactly this
+     * optional case, so it is the primary route; the bracketed read stays only as
+     * a guarded last resort.
+     */
+    optionalService(name) {
+        try {
+            const resolved = this.ctx.get(name);
+            if (resolved !== undefined)
+                return resolved;
+        }
+        catch {
+            // Reflection read failed; fall through to the guarded property read.
+        }
+        try {
+            const direct = this.ctx[name];
+            return direct ?? undefined;
+        }
+        catch {
+            return undefined;
+        }
+    }
     resolveAgentWorkingDirectory(agent) {
-        const wdService = this.ctx.workingDirectory ?? this.ctx.get('workingDirectory');
+        const wdService = this.optionalService('workingDirectory');
         if (wdService && typeof wdService.get === 'function') {
             return wdService.get(agent.session);
         }
         return agent.session.header.cwd ?? this.fallbackCwd;
     }
     isAgentTurnBusy(agent) {
-        const agentsService = this.ctx.agents ?? this.ctx.get('agents');
+        const agentsService = this.optionalService('agents');
         if (agentsService && typeof agentsService.turnBoundaryOf === 'function') {
             return agentsService.turnBoundaryOf(agent.session).openTurnStartSeq !== null;
         }

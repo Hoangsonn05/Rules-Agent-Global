@@ -71,6 +71,9 @@ test('cordis.patch.yml declares independent preset-lean-adaptive-coding without 
   const plugins = presetRow.config.plugins as Array<Record<string, any>>;
   const ids = plugins.map((row) => row.id);
 
+  // Exact top-level row order: the shipped `standard` preset's rows in the same
+  // order (so every Standard coding tool and global MCP server is preserved),
+  // with our own engine appended last.
   const expectedStandardPrefixIds = [
     'persona',
     'agent-instructions',
@@ -92,6 +95,7 @@ test('cordis.patch.yml declares independent preset-lean-adaptive-coding without 
     'tool-todo',
     'tool-web',
     'present',
+    'tool-office',
     'tool-plugin-manager',
     'tool-plugin-market',
     'lean-adaptive-coding',
@@ -141,4 +145,40 @@ test('cordis.patch.yml declares independent preset-lean-adaptive-coding without 
   assert.ok(!rawIndexSource.includes('tools.restrict('), 'Plugin must never restrict inherited Host MCP tools');
   assert.ok(!rawIndexSource.includes('tools.register('), 'Plugin must keep tool schema catalog identical to Standard');
   assert.ok(mergedStandardOrder.includes('mcp__graphify__query_graph'));
+
+  // Guard against silent drift from the shipped `standard` preset: every row the
+  // running installation's standard preset declares must be present here by the
+  // same id, in the same relative order. Skipped when the installation is not
+  // reachable from this checkout (offline unit run), so the suite stays runnable.
+  const standardPresetPath = resolveStandardPresetPath();
+  if (standardPresetPath !== undefined) {
+    const standardRows = readPresetRowIds(standardPresetPath);
+    const ourRowIds = new Set(ids);
+    const missing = standardRows.filter((rowId) => !ourRowIds.has(rowId));
+    assert.deepEqual(
+      missing,
+      [],
+      `Preset drifted from the installed Standard preset; missing rows: ${missing.join(', ')}`,
+    );
+  }
 });
+
+/** Locate the shipped `standard.patch.yml` of the running installation, if reachable. */
+function resolveStandardPresetPath(): string | undefined {
+  const installDir = process.env.DSH_INSTALL_DIR;
+  if (installDir === undefined || installDir.length === 0) return undefined;
+  const candidate = join(dirname(dirname(installDir)), 'dsh-web-app', 'presets', 'standard.patch.yml');
+  try {
+    statSync(candidate);
+    return candidate;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Read the top-level `- id:` row ids of one Cordis preset patch file, in order. */
+function readPresetRowIds(file: string): string[] {
+  const raw = yaml.load(readFileSync(file, 'utf8'), { schema: cordisYamlSchema }) as Array<Record<string, any>>;
+  const rows = raw?.[0]?.insert?.[0]?.config?.plugins as Array<Record<string, any>> | undefined;
+  return (rows ?? []).map((row) => String(row.id));
+}

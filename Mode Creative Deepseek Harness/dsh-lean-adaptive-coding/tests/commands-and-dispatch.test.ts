@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { apply } from '../src/index.js';
+import { createLeanAdaptiveEngine } from '../src/index.js';
 import { FEATURES_REL_DIR, MASTER_BLUEPRINT_FILENAME, readProjectIndex } from '../src/project-context-manager.js';
 import type {
   Disposer,
@@ -114,7 +114,7 @@ test('All 9 Vietnamese slash commands and 9 English aliases share single handler
   try {
     await mkdir(join(repo, '.git'), { recursive: true });
     const harness = createMockHarness(repo);
-    const { optimizer, controller } = apply(harness.ctx, { defaultWorkingDirectory: repo });
+    const { optimizer, controller } = createLeanAdaptiveEngine(harness.ctx, { defaultWorkingDirectory: repo });
 
     const expectedPairs: ReadonlyArray<[string, string]> = [
       ['khoi-tao-du-an', 'project-init'],

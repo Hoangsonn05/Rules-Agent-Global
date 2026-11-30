@@ -113,8 +113,33 @@ export class LeanAdaptiveCommandController {
     }
   }
 
+  /**
+   * Resolve an optional Cordis service without declaring it in `inject`.
+   *
+   * `ctx.<service>` is a proxy read that THROWS
+   * (`cannot get property "<name>" without inject`) whenever the name is not in
+   * this plugin's `inject` list — even when the service is provided and active.
+   * `ctx.get(name)` is the reflection-layer accessor intended for exactly this
+   * optional case, so it is the primary route; the bracketed read stays only as
+   * a guarded last resort.
+   */
+  private optionalService<T>(name: string): T | undefined {
+    try {
+      const resolved = this.ctx.get<T>(name);
+      if (resolved !== undefined) return resolved;
+    } catch {
+      // Reflection read failed; fall through to the guarded property read.
+    }
+    try {
+      const direct = (this.ctx as unknown as Record<string, T | undefined>)[name];
+      return direct ?? undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   resolveAgentWorkingDirectory(agent: DshAgent): string {
-    const wdService = this.ctx.workingDirectory ?? this.ctx.get<{ get(s: DshSession): string }>('workingDirectory');
+    const wdService = this.optionalService<{ get(s: DshSession): string }>('workingDirectory');
     if (wdService && typeof wdService.get === 'function') {
       return wdService.get(agent.session);
     }
@@ -122,7 +147,7 @@ export class LeanAdaptiveCommandController {
   }
 
   private isAgentTurnBusy(agent: DshAgent): boolean {
-    const agentsService = this.ctx.agents ?? this.ctx.get<{ turnBoundaryOf(s: DshSession): { openTurnStartSeq: number | null } }>('agents');
+    const agentsService = this.optionalService<{ turnBoundaryOf(s: DshSession): { openTurnStartSeq: number | null } }>('agents');
     if (agentsService && typeof agentsService.turnBoundaryOf === 'function') {
       return agentsService.turnBoundaryOf(agent.session).openTurnStartSeq !== null;
     }

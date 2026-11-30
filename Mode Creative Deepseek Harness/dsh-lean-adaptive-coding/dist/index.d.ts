@@ -14,7 +14,20 @@ import { PromptCacheOptimizer } from './prompt-cache-optimizer.js';
 import type { DshCordisContext, LeanAdaptivePluginConfig } from './types.js';
 export declare const name = "lean-adaptive-coding";
 export declare const inject: readonly ["systemPrompt", "commands"];
-export declare function apply(ctx: DshCordisContext, config?: LeanAdaptivePluginConfig): {
+export declare function apply(ctx: DshCordisContext, config?: LeanAdaptivePluginConfig): void;
+/**
+ * Build and register the preset engine, returning its two handles.
+ *
+ * This is the test/integration entry point. The Cordis plugin `apply()` above
+ * must NOT return this object: Cordis consumes a plugin's return value as an
+ * effect, and an object rejects the fiber with `TypeError: Invalid effect`,
+ * which fails the row and marks the whole preset `broken`.
+ *
+ * @param ctx - the enclosing Cordis context.
+ * @param config - optional plugin configuration.
+ * @returns the prompt-cache optimizer and the command controller.
+ */
+export declare function createLeanAdaptiveEngine(ctx: DshCordisContext, config?: LeanAdaptivePluginConfig): {
     readonly optimizer: PromptCacheOptimizer;
     readonly controller: LeanAdaptiveCommandController;
 };

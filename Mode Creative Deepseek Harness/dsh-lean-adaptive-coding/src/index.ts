@@ -37,6 +37,25 @@ function extractAssistantPlainText(eventData: Record<string, unknown>): string {
 export function apply(
   ctx: DshCordisContext,
   config: LeanAdaptivePluginConfig = {},
+): void {
+  createLeanAdaptiveEngine(ctx, config);
+}
+
+/**
+ * Build and register the preset engine, returning its two handles.
+ *
+ * This is the test/integration entry point. The Cordis plugin `apply()` above
+ * must NOT return this object: Cordis consumes a plugin's return value as an
+ * effect, and an object rejects the fiber with `TypeError: Invalid effect`,
+ * which fails the row and marks the whole preset `broken`.
+ *
+ * @param ctx - the enclosing Cordis context.
+ * @param config - optional plugin configuration.
+ * @returns the prompt-cache optimizer and the command controller.
+ */
+export function createLeanAdaptiveEngine(
+  ctx: DshCordisContext,
+  config: LeanAdaptivePluginConfig = {},
 ): {
   readonly optimizer: PromptCacheOptimizer;
   readonly controller: LeanAdaptiveCommandController;
@@ -128,6 +147,11 @@ export function apply(
     };
   }, 'lean-adaptive-coding.lifecycle');
 
+  // Deliberately no `return` value. A Cordis plugin's `apply` return value is
+  // consumed as an effect: returning an object (such as `{ optimizer, controller }`)
+  // makes the fiber reject with `TypeError: Invalid effect`, which leaves the row
+  // FAILED, so `auditRows()` marks the whole preset `broken` and no session can
+  // select it. Only `undefined`/`false`/`null` or a disposer/iterable is valid.
   return { optimizer, controller };
 }
 

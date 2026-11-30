@@ -46,6 +46,17 @@ export declare class LeanAdaptiveCommandController {
     constructor(ctx: DshCordisContext, optimizer: PromptCacheOptimizer, defaultWorkingDirectory?: string);
     trackTask<T>(promise: Promise<T>): Promise<T>;
     flushPendingTasks(): Promise<void>;
+    /**
+     * Resolve an optional Cordis service without declaring it in `inject`.
+     *
+     * `ctx.<service>` is a proxy read that THROWS
+     * (`cannot get property "<name>" without inject`) whenever the name is not in
+     * this plugin's `inject` list — even when the service is provided and active.
+     * `ctx.get(name)` is the reflection-layer accessor intended for exactly this
+     * optional case, so it is the primary route; the bracketed read stays only as
+     * a guarded last resort.
+     */
+    private optionalService;
     resolveAgentWorkingDirectory(agent: DshAgent): string;
     private isAgentTurnBusy;
     private ensureReadyForDispatch;
